@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#060b14">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UK Skies Live</title>
+<meta name="description" content="A live map of the aircraft over Britain and Ireland, built from open data.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="map" aria-label="Map of aircraft over Britain and Ireland"></main>
+<canvas id="flow" aria-hidden="true"></canvas>
+
+<aside id="panel">
+  <header>
+    <div class="top"><p class="brand">UK Skies Live <span id="sample" hidden>Sample</span></p>
+      <nav aria-label="Site"><a href="/" aria-current="page">Map</a><a href="/dash">Dashboard</a><a href="/wall">Wall</a></nav></div>
+    <h1 id="headline">Looking up…</h1>
+    <p id="asof" class="quiet"></p>
+    <p id="notice" class="notice" hidden></p>
+  </header>
+
+  <section aria-labelledby="mix-h">
+    <h2 id="mix-h">Who is flying</h2>
+    <table id="mix"><tbody></tbody></table>
+    <p class="quiet" id="mix-note">Press a kind to hide or show it.</p>
+  </section>
+
+  <section class="tiles" aria-label="Key readings">
+    <div><span>Climbing</span><b id="climbing">–</b></div>
+    <div><span>Coming down</span><b id="descending">–</b></div>
+    <div><span>Highest</span><b><button type="button" class="link" id="highest">–</button></b></div>
+    <div><span>Fastest</span><b><button type="button" class="link" id="fastest">–</button></b></div>
+  </section>
+
+  <section id="find" data-live>
+    <form id="find-form" role="search">
+      <label for="find-input"><b>Find an aircraft</b></label>
+      <div><input id="find-input" type="search" placeholder="BAW123" maxlength="10" autocomplete="off" required><button type="submit">Find</button></div>
+      <p id="find-note" class="quiet" role="status"></p>
+    </form>
+  </section>
+
+  <section aria-labelledby="area-h" id="area" data-live>
+    <h2 id="area-h">Over your area <span id="area-summary" class="quiet"></span><button id="area-clear" type="button" hidden>Clear</button></h2>
+    <div id="area-body" hidden></div>
+    <form id="area-form">
+      <label for="area-input" class="quiet">Postcode, or just the first half</label>
+      <div><input id="area-input" autocomplete="postal-code" placeholder="BS1" maxlength="9" required><button type="submit">Show</button></div>
+      <p id="area-note" class="quiet" role="status"></p>
+    </form>
+  </section>
+
+  <section aria-labelledby="airports-h" data-live>
+    <h2 id="airports-h">Busiest airports today</h2>
+    <table id="airports"><tbody></tbody></table>
+    <p class="quiet" id="airports-note"></p>
+  </section>
+
+  <section aria-labelledby="alerts-h" id="alerts" data-live>
+    <h2 id="alerts-h">Alerts <button id="alerts-on" type="button" hidden>Notify me here</button></h2>
+    <p id="alerts-note" class="quiet" role="status"></p>
+    <ul id="alerts-list"></ul>
+    <details id="alerts-rest" hidden><summary>Earlier alerts</summary><ul id="alerts-older"></ul></details>
+  </section>
+
+  <details id="feeds-box">
+    <summary>Data sources <span id="health" class="quiet"></span></summary>
+    <table id="feeds"><tbody></tbody></table>
+  </details>
+  <details>
+    <summary>What is measured, and what is not</summary>
+    <p><b>Measured:</b> each aircraft’s position, height and speed, sent out by the aircraft and picked up by volunteers’ receivers.</p>
+    <p><b>Filled in:</b> movement between updates. Each aircraft keeps its last speed and direction until the next report.</p>
+    <p><b>Estimated:</b> landings and take-offs, from height near each airport. Some are missed where receivers cannot see the ground.</p>
+    <p><b>Looked up:</b> routes. They show where a flight number usually goes, not today’s flight plan. Any that do not fit the aircraft’s position are left out.</p>
+    <p><b>Missing:</b> aircraft that do not send their position, which includes some light and military aircraft.</p>
+    <p class="quiet">Aircraft: <span class="credit"></span>. Routes: adsbdb. Airports: OurAirports. Wind: Open-Meteo (CC BY 4.0). Postcode areas: postcodes.io. Coastlines, sea depth and towns: Natural Earth; shading near the coast is decorative. Streets when zoomed in: OpenFreeMap © OpenMapTiles, data from OpenStreetMap. Not for navigation, and not connected to any air traffic service.</p>
+  </details>
+</aside>
+
+<fieldset id="layers">
+  <legend>Show</legend>
+  <label><input type="checkbox" data-layer="trails" checked> Trails</label>
+  <label><input type="checkbox" data-layer="airports" checked> Airports</label>
+  <label><input type="checkbox" data-layer="height"> Colour by height</label>
+  <label><input type="checkbox" data-layer="wind"> Wind at 34,000 ft</label>
+  <label><input type="checkbox" data-layer="sky" checked> Day and night</label>
+  <label><input type="checkbox" data-layer="detail" checked> Streets</label>
+</fieldset>
+<div id="height-key" hidden><i></i><span>0</span><span>Height, thousand feet</span><span>45</span></div>
+
+<button id="replay-open" type="button">Replay the past week</button>
+<section id="replay" aria-label="Replay the past week" hidden>
+  <div class="replay-row">
+    <button id="replay-play" type="button">Play</button>
+    <output id="replay-clock">00:00</output>
+    <input id="replay-slider" type="range" min="0" max="1439" step="1" value="0" aria-label="Time of day">
+  </div>
+  <div class="replay-row">
+    <label>Day <input id="replay-date" type="date"></label>
+    <label>Speed <select id="replay-speed"><option value="30">30 times</option><option value="120" selected>120 times</option><option value="480">480 times</option></select></label>
+    <span id="replay-note" class="quiet" role="status"></span>
+    <button id="replay-close" type="button">Back to live</button>
+  </div>
+</section>
+
+<aside id="sheet" aria-labelledby="sheet-name" hidden>
+  <button id="sheet-close" type="button" aria-label="Close">×</button>
+  <h2 id="sheet-name"></h2>
+  <p id="sheet-sub"></p>
+  <div id="sheet-route"></div>
+  <div id="sheet-facts"></div>
+  <h3 id="sheet-title"></h3>
+  <div id="sheet-chart" class="chart"></div>
+  <div id="sheet-list"></div>
+  <p id="sheet-note" class="quiet"></p>
+  <button id="sheet-follow" type="button" hidden>Follow it</button>
+</aside>
+
+<section id="wall" hidden>
+  <div id="wall-top"><p id="wall-brand"><b>The sky over Britain</b><span id="wall-live">Live</span></p><div id="wall-now"></div><p id="wall-clock"></p></div>
+  <div id="wall-scene"><p id="wall-kicker"></p><h2 id="wall-title"></h2><div id="wall-card"></div><i id="wall-time"></i></div>
+  <div id="wall-side"><section id="wall-mix"></section><section id="wall-period"></section></div>
+  <div id="wall-foot"><div id="wall-ticker"><p></p></div>
+    <p id="wall-credits">Aircraft: <span class="credit"></span>. Routes: adsbdb, showing where each flight number usually goes. Airports: OurAirports. Wind: Open-Meteo.com (CC BY 4.0). Map: Natural Earth. Landings and take-offs are estimates. Not for navigation.</p></div>
+  <div id="wall-tools"><button id="wall-full" type="button">Full screen</button><a href="/">Leave this display</a></div>
+</section>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

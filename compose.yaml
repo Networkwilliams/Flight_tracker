@@ -1,0 +1,14 @@
+services:
+  skies:
+    # Published by GitHub Actions after every merge to main. `--build` makes it from this folder instead.
+    image: ghcr.io/networkwilliams/flight_tracker:latest
+    build: .
+    restart: unless-stopped
+    ports: ["8060:8060", "${TLS_PORT:-8444}:${TLS_PORT:-8444}"]
+    env_file: [{ path: .env, required: false }]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes: ["skies-cache:/app/cache"]
+volumes:
+  skies-cache:

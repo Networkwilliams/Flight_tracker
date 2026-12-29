@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#07131f">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | UK Skies Live</title>
+<meta name="description" content="The sky over Britain and Ireland in charts: right now, today and the past month.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/dash.css">
+</head>
+<body>
+<header>
+  <p class="brand">UK Skies Live <span id="sample" hidden>Sample data</span></p>
+  <nav aria-label="Site"><a href="/">Map</a><a href="/dash" aria-current="page">Dashboard</a><a href="/wall">Wall</a></nav>
+</header>
+<main>
+  <section class="lead">
+    <h1 id="headline">Looking up…</h1>
+    <p id="asof"></p>
+    <p id="notice" class="notice" hidden></p>
+  </section>
+  <section id="tiles" class="tiles" aria-label="Right now"></section>
+  <h2>The last 24 hours</h2>
+  <section class="cards" id="day"></section>
+  <h2>Today so far</h2>
+  <section class="cards" id="today"></section>
+  <h2>The past month</h2>
+  <section class="cards" id="month"></section>
+  <h2>Records since this map began</h2>
+  <section class="tiles" id="records"></section>
+</main>
+<footer>
+  <p>The area covered is Britain, Ireland and the seas around them. Aircraft that do not send their position are missing. Landings and take-offs are estimated from height near each airport, and some are missed. Times are UK time.</p>
+  <p>Aircraft: <span class="credit"></span>. Airports: OurAirports. Not for navigation, and not connected to any air traffic service.</p>
+</footer>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="/dash.js"></script>
+</body>
+</html>
